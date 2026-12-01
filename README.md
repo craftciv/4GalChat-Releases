@@ -2,8 +2,8 @@
 
 
 
-This repository contains only the Electron desktop client and the Windows update workflow. The web backend, database, and user data are not included.
+This repository contains only the Electron desktop client source archive and the Windows update workflow. It does not contain the web application backend, database, or user data.
 
 
 
-See `desktop/UPDATES.md` for updater details and release instructions.
+The source and update instructions are in `desktop-source.zip`. The GitHub Actions workflow builds the Windows NSIS installer on a Windows runner. Manual runs only test the build; a Git tag starting with `desktop-v` is required to publish a GitHub Release.
