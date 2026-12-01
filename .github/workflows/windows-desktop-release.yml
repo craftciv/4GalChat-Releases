@@ -72,7 +72,7 @@ jobs:
           
           FOURGALCHAT_UPDATE_URL: https://github.com/${{ github.repository }}/releases/latest/download/
           
-        run: npm run dist:win
+        run: npm run dist:win -- --publish never
         
 
 
