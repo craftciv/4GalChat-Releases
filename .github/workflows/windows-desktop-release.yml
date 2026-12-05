@@ -146,6 +146,9 @@ jobs:
           $updateFile = 'desktop/release/latest.yml'
           Invoke-WebRequest -Uri $metadataAsset.browser_download_url -OutFile $updateFile
           $content = Get-Content $updateFile -Raw
+          if ([regex]::Matches($content, '(?m)^\$14.*$').Count -eq 1 -and [regex]::Matches($content, '(?m)^ *- *url:').Count -eq 0) {
+            $content = $content -replace '(?m)^\$14.*$', ('  - url: ' + $installer.name)
+          }
           if ([regex]::Matches($content, '(?m)^ *- *url:').Count -ne 1) { throw 'Expected exactly one url field in existing latest.yml.' }
           if ([regex]::Matches($content, '(?m)^path:').Count -ne 1) { throw 'Expected exactly one path field in existing latest.yml.' }
           $content = $content -replace '(?m)^( *- *url: *).*$', ('${1}' + $installer.name)
