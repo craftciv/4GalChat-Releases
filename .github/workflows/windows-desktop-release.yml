@@ -96,7 +96,7 @@ jobs:
           
           $content = Get-Content $updateFile -Raw
           
-          $content = $content -replace '(?m)^([ ]*-[ ]*url:[ ]*).*$', ('$1' + $installer.Name)
+          $content = $content -replace '(?m)^([ ]*-[ ]*url:[ ]*).*$', ('${1}' + $installer.Name)
           
           $content = $content -replace '(?m)^path:\s*.*$', ('path: ' + $installer.Name)
           
@@ -148,7 +148,7 @@ jobs:
           $content = Get-Content $updateFile -Raw
           if ([regex]::Matches($content, '(?m)^ *- *url:').Count -ne 1) { throw 'Expected exactly one url field in existing latest.yml.' }
           if ([regex]::Matches($content, '(?m)^path:').Count -ne 1) { throw 'Expected exactly one path field in existing latest.yml.' }
-          $content = $content -replace '(?m)^( *- *url: *).*$', ('$1' + $installer.name)
+          $content = $content -replace '(?m)^( *- *url: *).*$', ('${1}' + $installer.name)
           $content = $content -replace '(?m)^path: *.*$', ('path: ' + $installer.name)
           Set-Content -Path $updateFile -Value $content -NoNewline -Encoding utf8
 
