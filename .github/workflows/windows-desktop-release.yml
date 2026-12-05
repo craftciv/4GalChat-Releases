@@ -94,9 +94,9 @@ jobs:
             
             desktop/release/*.yml
             
-            desktop/release/*.nsis.7z
-            
           fail_on_unmatched_files: true
+          
+
 
 
 
