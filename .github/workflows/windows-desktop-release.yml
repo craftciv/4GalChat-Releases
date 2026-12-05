@@ -5,6 +5,12 @@ name: Windows desktop release
 on:
 
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Repair updater metadata for this existing release tag (leave blank to skip)
+        required: false
+        default: ""
+        type: string
   
   push:
   
@@ -117,51 +123,41 @@ jobs:
             desktop/release/*.yml
             
           fail_on_unmatched_files: true
-          
 
+      - name: Prepare metadata for an existing release
+        if: github.event_name == 'workflow_dispatch' && inputs.release_tag != ''
+        shell: pwsh
+        env:
+          UPDATE_RELEASE_TAG: ${{ inputs.release_tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $headers = @{
+            Authorization = "Bearer $env:GH_TOKEN"
+            Accept = 'application/vnd.github+json'
+            'X-GitHub-Api-Version' = '2022-11-28'
+          }
+          $encodedTag = [uri]::EscapeDataString($env:UPDATE_RELEASE_TAG)
+          $releaseUrl = "https://api.github.com/repos/$env:GITHUB_REPOSITORY/releases/tags/$encodedTag"
+          $release = Invoke-RestMethod -Uri $releaseUrl -Headers $headers
+          $installer = $release.assets | Where-Object { $_.name -like '*.exe' -and $_.name -notlike '*uninstaller*' } | Select-Object -First 1
+          $metadataAsset = $release.assets | Where-Object { $_.name -eq 'latest.yml' } | Select-Object -First 1
+          if (-not $installer) { throw "No Windows installer found in release $env:UPDATE_RELEASE_TAG." }
+          if (-not $metadataAsset) { throw "No latest.yml found in release $env:UPDATE_RELEASE_TAG." }
+          $updateFile = 'desktop/release/latest.yml'
+          Invoke-WebRequest -Uri $metadataAsset.browser_download_url -OutFile $updateFile
+          $content = Get-Content $updateFile -Raw
+          if ([regex]::Matches($content, '(?m)^ *url:').Count -ne 1) { throw 'Expected exactly one url field in existing latest.yml.' }
+          if ([regex]::Matches($content, '(?m)^path:').Count -ne 1) { throw 'Expected exactly one path field in existing latest.yml.' }
+          $content = $content -replace '(?m)^( *url: *).*$', ('$1' + $installer.name)
+          $content = $content -replace '(?m)^path: *.*$', ('path: ' + $installer.name)
+          Set-Content -Path $updateFile -Value $content -NoNewline -Encoding utf8
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+      - name: Replace only updater metadata on an existing release
+        if: github.event_name == 'workflow_dispatch' && inputs.release_tag != ''
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.release_tag }}
+          token: ${{ github.token }}
+          files: desktop/release/latest.yml
+          fail_on_unmatched_files: true
+          overwrite_files: true
